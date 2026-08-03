@@ -1,0 +1,14 @@
+{
+  "name": "horse-neon",
+  "description": "Neon (RTTI-based JSON serialization) middleware for Horse framework",
+  "version": "1.0.0",
+  "homepage": "https://github.com/usofm/horse-neon",
+  "license": "MIT",
+  "mainsrc": "src/",
+  "browsingpath": "src/",
+  "projects": [],
+  "dependencies": {
+    "github.com/HashLoad/horse": "^3.0.0",
+    "github.com/paolo-rossi/delphi-neon": "*"
+  }
+}

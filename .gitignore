@@ -1,0 +1,17 @@
+# Delphi compilation output
+__history/
+__recovery/
+*.dcu
+*.exe
+*.stat
+*.res
+*.local
+*.identcache
+*.projdata
+*.tds
+*.dproj.local
+*.dgroup
+
+# Boss package manager modules
+modules/
+boss-lock.json
