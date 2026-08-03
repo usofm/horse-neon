@@ -148,10 +148,48 @@ begin
 end;
 ```
 
-### 4. Thread-Safety & Instance Isolation
+### 4. Flexible Neon Configuration (`INeonConfiguration`)
+You can pass custom Neon configuration rules to the middleware. `Horse.Neon` allows you to fine-tune Neon's serialization behavior using the standard Neon configuration parameters:
+
+```pascal
+uses Horse, Horse.Neon, Neon.Core.Persistence, Neon.Core.Types;
+
+begin
+  THorse.Use(Neon(
+    TNeonConfiguration.Default
+      .SetMemberCase(TNeonCase.CamelCase)       // Format JSON keys as camelCase
+      .SetVisibility([mvPublic, mvPublished])    // Only serialize public and published members
+      .SetIgnoreFieldPrefix(True)                // Ignore the 'F' prefix on backing fields
+      .SetUseUTCDate(True)                      // Output ISO 8601 UTC dates
+      .SetPrettyPrint(False)                    // Compact JSON output
+  ));
+```
+
+#### Key Configurable Parameters
+
+| Parameter | Options / Description |
+|---|---|
+| **`SetMembers`** | Controls which class members are serialized:<br>• `TNeonMembers.Fields`: Serialize/deserialize backing fields directly.<br>• `TNeonMembers.Properties`: Consider only properties. |
+| **`SetMemberCase`** | Controls JSON property key case formatting:<br>• `TNeonCase.Unchanged`: Leaves names as-is (e.g., `UserName`).<br>• `TNeonCase.CamelCase`: camelCase (e.g., `userName`).<br>• `TNeonCase.SnakeCase`: snake_case (e.g., `user_name`).<br>• `TNeonCase.PascalCase`: PascalCase (e.g., `UserName`).<br>• `TNeonCase.KebabCase`: kebab-case (e.g., `user-name`).<br>• `TNeonCase.LowerCase`: lowercase (e.g., `username`).<br>• `TNeonCase.UpperCase`: UPPERCASE (e.g., `USERNAME`).<br>• `TNeonCase.ScreamingSnake`: SCREAMING_SNAKE_CASE (e.g., `USER_NAME`).<br>• `TNeonCase.Custom`: Uses a custom case converter function. |
+| **`SetVisibility`** | Filter members by their access visibility:<br>• `mvPrivate`, `mvProtected`, `mvPublic`, `mvPublished` |
+| **`SetUseUTCDate`** | When `True`, treats Delphi `TDateTime` values as UTC and serializes them in standard ISO 8601 UTC format. |
+| **`SetPrettyPrint`** | When `True`, formats the output JSON string with line breaks and indentations (great for development, but increases payload size). |
+
+---
+
+### 5. Thread-Safety & Instance Isolation
 Inspired by WiRL's configuration architecture, the Neon configuration interface (`INeonConfiguration`) is captured inside the middleware closure during initialization:
 - Because the configuration interface is read-only after creation, the configuration state is completely thread-safe.
 - Multiple instances of `THorseInstance` running on different ports can use different Neon configurations (e.g. one using `CamelCase` and another using `SnakeCase` or different custom serialization rules) without bleeding into each other or causing concurrency issues.
+
+---
+
+## 💡 Best Practices
+
+1. **Visibility Control**: For secure APIs, it's usually best to limit visibility to `[mvPublic, mvPublished]` so internal private implementation fields aren't accidentally leaked into your JSON payloads.
+2. **Naming Consistency**: Choose a single `TNeonCase` formatting standard (e.g., `TNeonCase.CamelCase` for typical REST services) and use it consistently across all your endpoints.
+3. **Date Consistency**: Turn on `SetUseUTCDate(True)` to serialize date/time fields in standard UTC ISO 8601 strings, which is highly recommended for client/server interoperability.
+4. **PrettyPrint in Production**: Avoid leaving `SetPrettyPrint(True)` on in production environments to minimize network bandwidth consumption.
 
 ---
 
@@ -165,4 +203,3 @@ Inspired by WiRL's configuration architecture, the Neon configuration interface 
 ## 📄 License
 
 `Horse.Neon` is licensed under the [MIT License](LICENSE).
-
