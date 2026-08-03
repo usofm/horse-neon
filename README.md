@@ -87,7 +87,7 @@ begin
 
   // POST: Receive JSON body and deserialize directly to TUser class
   THorse.Post('/users',
-    procedure(Req: THorseRequest; Res: THorseResponse; Next: TProc)
+    procedure(Req: THorseRequest; Res: THorseResponse; Next: TNextProc)
     var
       LUser: TUser;
     begin
@@ -95,14 +95,15 @@ begin
       try
         LUser.Id := 42;
         Res.Send<TUser>(LUser).Status(THTTPStatus.Created);
+        LUser := nil; // Transfer ownership to Horse to prevent double-free
       finally
-        LUser.Free;
+        LUser.Free; // Safely frees LUser if an exception occurs before Res.Send
       end;
     end);
 
   // GET: Return TUser instance automatically serialized to JSON
   THorse.Get('/users/:id',
-    procedure(Req: THorseRequest; Res: THorseResponse; Next: TProc)
+    procedure(Req: THorseRequest; Res: THorseResponse; Next: TNextProc)
     var
       LUser: TUser;
     begin

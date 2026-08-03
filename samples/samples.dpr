@@ -36,6 +36,7 @@ begin
         Writeln('Received User: ' + LUser.Name + ' (' + LUser.Email + ')');
         LUser.Id := 100;
         Res.Send<TUser>(LUser).Status(THTTPStatus.Created);
+        LUser := nil;
       finally
         LUser.Free;
       end;

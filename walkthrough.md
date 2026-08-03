@@ -69,7 +69,7 @@ begin
 ### POST with typed deserialization
 ```pascal
 THorse.Post('/users',
-  procedure(Req: THorseRequest; Res: THorseResponse; Next: TProc)
+  procedure(Req: THorseRequest; Res: THorseResponse; Next: TNextProc)
   var
     LUser: TUser;
   begin
@@ -78,8 +78,9 @@ THorse.Post('/users',
       LUser.Id := GenerateId;
       Res.Send<TUser>(LUser)       // Middleware serializes TUser → JSON
            .Status(THTTPStatus.Created);
+      LUser := nil;                // Transfer ownership to Horse
     finally
-      LUser.Free;
+      LUser.Free;                  // Safely frees LUser if exception occurs before Send
     end;
   end);
 ```
@@ -87,7 +88,7 @@ THorse.Post('/users',
 ### GET returning objects as JSON
 ```pascal
 THorse.Get('/users/:id',
-  procedure(Req: THorseRequest; Res: THorseResponse; Next: TProc)
+  procedure(Req: THorseRequest; Res: THorseResponse; Next: TNextProc)
   var
     LUser: TUser;
   begin
