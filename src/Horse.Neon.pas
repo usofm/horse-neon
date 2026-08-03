@@ -87,7 +87,22 @@ type
     ///   customizada do Neon.
     /// </summary>
     function SendRecord<T: record>(const AContent: T; AConfig: INeonConfiguration): THorseResponse; overload;
+
+    /// <summary>
+    ///   Serializa e envia uma TArray&lt;T&gt; como resposta JSON (TJSONArray) usando Neon.
+    /// </summary>
+    function SendArray<T>(const AContent: TArray<T>): THorseResponse; overload;
+
+    /// <summary>
+    ///   Serializa e envia uma TArray&lt;T&gt; como resposta JSON (TJSONArray) usando uma configuração customizada do Neon.
+    /// </summary>
+    function SendArray<T>(const AContent: TArray<T>; AConfig: INeonConfiguration): THorseResponse; overload;
   end;
+
+/// <summary>
+///   Retorna a configuração padrão do Neon com os serializadores customizados (ex: TDataSetSerializer) registrados.
+/// </summary>
+function GetDefaultConfig: INeonConfiguration;
 
 /// <summary>
 ///   Cria o middleware Neon com configuração padrão e charset UTF-8.
@@ -112,7 +127,14 @@ function Neon(const ACharset: string; AConfig: INeonConfiguration): THorseCallba
 implementation
 
 uses
-  Horse.Exception.Interrupted;
+  Horse.Exception.Interrupted,
+  Neon.Core.Serializers.DB;
+
+function GetDefaultConfig: INeonConfiguration;
+begin
+  Result := TNeonConfiguration.Default;
+  Result.GetSerializers.RegisterSerializer(TDataSetSerializer);
+end;
 
 function Neon: THorseCallback;
 begin
@@ -136,9 +158,12 @@ var
 begin
   LCharset := ACharset;
   if Assigned(AConfig) then
-    LConfig := AConfig
+  begin
+    LConfig := AConfig;
+    LConfig.GetSerializers.RegisterSerializer(TDataSetSerializer);
+  end
   else
-    LConfig := TNeonConfiguration.Default;
+    LConfig := GetDefaultConfig;
 
   Result := procedure(Req: THorseRequest; Res: THorseResponse; Next: TProc)
     var
@@ -206,9 +231,12 @@ begin
     raise EHorseCallbackInterrupted.Create('Request body is empty or not parsed as JSON');
 
   if Assigned(AConfig) then
-    LConfig := AConfig
+  begin
+    LConfig := AConfig;
+    LConfig.GetSerializers.RegisterSerializer(TDataSetSerializer);
+  end
   else
-    LConfig := TNeonConfiguration.Default;
+    LConfig := GetDefaultConfig;
 
   Result := TNeon.JSONToObject<T>(LBody, LConfig);
 end;
@@ -228,9 +256,12 @@ begin
     raise EHorseCallbackInterrupted.Create('Request body is empty or not parsed as JSON');
 
   if Assigned(AConfig) then
-    LConfig := AConfig
+  begin
+    LConfig := AConfig;
+    LConfig.GetSerializers.RegisterSerializer(TDataSetSerializer);
+  end
   else
-    LConfig := TNeonConfiguration.Default;
+    LConfig := GetDefaultConfig;
 
   Result := TNeon.JSONToValue<T>(LBody, LConfig);
 end;
@@ -248,11 +279,36 @@ var
   LConfig: INeonConfiguration;
 begin
   if Assigned(AConfig) then
-    LConfig := AConfig
+  begin
+    LConfig := AConfig;
+    LConfig.GetSerializers.RegisterSerializer(TDataSetSerializer);
+  end
   else
-    LConfig := TNeonConfiguration.Default;
+    LConfig := GetDefaultConfig;
 
   LJSON := TNeon.ValueToJSON(TValue.From<T>(AContent), LConfig);
+  Result := Self.Send(LJSON);
+end;
+
+function THorseNeonResponseHelper.SendArray<T>(const AContent: TArray<T>): THorseResponse;
+begin
+  Result := SendArray<T>(AContent, nil);
+end;
+
+function THorseNeonResponseHelper.SendArray<T>(const AContent: TArray<T>; AConfig: INeonConfiguration): THorseResponse;
+var
+  LJSON: TJSONValue;
+  LConfig: INeonConfiguration;
+begin
+  if Assigned(AConfig) then
+  begin
+    LConfig := AConfig;
+    LConfig.GetSerializers.RegisterSerializer(TDataSetSerializer);
+  end
+  else
+    LConfig := GetDefaultConfig;
+
+  LJSON := TNeon.ValueToJSON(TValue.From<TArray<T>>(AContent), LConfig);
   Result := Self.Send(LJSON);
 end;
 

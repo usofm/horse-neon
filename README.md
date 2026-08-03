@@ -160,7 +160,50 @@ end;
 
 > 💡 **Design Note**: These methods are named `BodyAsRecord` and `SendRecord` (instead of overloading `BodyAs` and `Send` with constraint variations) to avoid compiler ambiguity and prevent class helper method shadowing in Delphi.
 
-### 4. Flexible Neon Configuration (`INeonConfiguration`)
+### 4. Built-in Dataset Support (`TDataSet`, `TClientDataSet`, `TFDMemTable`)
+`Horse.Neon` automatically registers `TDataSetSerializer` from `Neon.Core.Serializers.DB` into `TNeonConfiguration.Default` upon initialization.
+
+This allows you to return any `TDataSet` descendant (such as `TClientDataSet`, `TFDMemTable`, or `TFDQuery`) or an array of datasets (`TArray<TDataSet>`) directly in your Horse endpoints, serializing dataset records into clean JSON arrays without any generic RTTI recursion or stack overflow issues:
+
+```pascal
+  // GET: Return TDataSet (e.g. TClientDataSet) as JSON array
+  THorse.Get('/dataset',
+    procedure(Req: THorseRequest; Res: THorseResponse; Next: TNextProc)
+    var
+      LDataSet: TDataSet;
+    begin
+      LDataSet := DataSet1;
+      Res.Send<TDataSet>(LDataSet); // Horse owns LDataSet and will serialize & free it!
+    end);
+
+  // GET: Return TFDMemTable as JSON array
+  THorse.Get('/fddataset',
+    procedure(Req: THorseRequest; Res: THorseResponse; Next: TNextProc)
+    var
+      LFDMT: TFDMemTable;
+    begin
+      LFDMT := DataSet2;
+      Res.Send<TFDMemTable>(LFDMT);
+    end);
+
+  // GET: Return TArray<TDataSet> (or any TArray<T>) as JSON array using SendArray helper
+  THorse.Get('/datasets',
+    procedure(Req: THorseRequest; Res: THorseResponse; Next: TNextProc)
+    var
+      LDataSets: TArray<TDataSet>;
+      I: Integer;
+    begin
+      LDataSets := DataSets;
+      try
+        Res.SendArray<TDataSet>(LDataSets);
+      finally
+        for I := 0 to High(LDataSets) do
+          LDataSets[I].Free;
+      end;
+    end);
+```
+
+### 5. Flexible Neon Configuration (`INeonConfiguration`)
 You can pass custom Neon configuration rules to the middleware. `Horse.Neon` allows you to fine-tune Neon's serialization behavior using the standard Neon configuration parameters:
 
 ```pascal
@@ -189,7 +232,7 @@ begin
 
 ---
 
-### 5. Thread-Safety & Instance Isolation
+### 6. Thread-Safety & Instance Isolation
 Inspired by WiRL's configuration architecture, the Neon configuration interface (`INeonConfiguration`) is captured inside the middleware closure during initialization:
 - Because the configuration interface is read-only after creation, the configuration state is completely thread-safe.
 - Multiple instances of `THorseInstance` running on different ports can use different Neon configurations (e.g. one using `CamelCase` and another using `SnakeCase` or different custom serialization rules) without bleeding into each other or causing concurrency issues.

@@ -53,6 +53,79 @@ try {
 }
 Write-Host ""
 
+# 4. Test GET /people
+Write-Host "4. Testing GET /people (Complex Class RTTI Serialization)..." -ForegroundColor Yellow
+try {
+    $res = Invoke-WebRequest -Uri "$baseUrl/people" -Method Get
+    Write-Host "Status Code: $($res.StatusCode)" -ForegroundColor Green
+    Write-Host "Response Body:" -ForegroundColor Gray
+    $res.Content | ConvertFrom-Json | ConvertTo-Json | Write-Host
+} catch {
+    Write-Error "GET /people Failed: $_"
+}
+Write-Host ""
+
+# 5. Test POST /people
+Write-Host "5. Testing POST /people (Complex Class RTTI Deserialization)..." -ForegroundColor Yellow
+$peoplePayload = @{
+    LastName = "Einstein"  # Maps to Surname property
+    Enum = "Third"
+    Addresses = @(
+        @{ City = "Ulm"; Country = "Germany" },
+        @{ City = "Princeton"; Country = "USA" }
+    )
+    Note = @{
+        Date = "/Date(302521200000)/"
+        Text = "Relativity Theory"
+    }
+} | ConvertTo-Json
+
+try {
+    $res = Invoke-WebRequest -Uri "$baseUrl/people" -Method Post -Body $peoplePayload -ContentType "application/json"
+    Write-Host "Status Code: $($res.StatusCode)" -ForegroundColor Green
+    Write-Host "Response Body:" -ForegroundColor Gray
+    $res.Content | ConvertFrom-Json | ConvertTo-Json | Write-Host
+} catch {
+    Write-Error "POST /people Failed: $_"
+}
+Write-Host ""
+
+# 6. Test GET /dataset
+Write-Host "6. Testing GET /dataset (TDataSet / TClientDataSet Serialization)..." -ForegroundColor Yellow
+try {
+    $res = Invoke-WebRequest -Uri "$baseUrl/dataset" -Method Get
+    Write-Host "Status Code: $($res.StatusCode)" -ForegroundColor Green
+    Write-Host "Response Body:" -ForegroundColor Gray
+    $res.Content | ConvertFrom-Json | ConvertTo-Json | Write-Host
+} catch {
+    Write-Error "GET /dataset Failed: $_"
+}
+Write-Host ""
+
+# 7. Test GET /datasets
+Write-Host "7. Testing GET /datasets (TArray<TDataSet> Serialization)..." -ForegroundColor Yellow
+try {
+    $res = Invoke-WebRequest -Uri "$baseUrl/datasets" -Method Get
+    Write-Host "Status Code: $($res.StatusCode)" -ForegroundColor Green
+    Write-Host "Response Body:" -ForegroundColor Gray
+    $res.Content | ConvertFrom-Json | ConvertTo-Json | Write-Host
+} catch {
+    Write-Error "GET /datasets Failed: $_"
+}
+Write-Host ""
+
+# 8. Test GET /fddataset
+Write-Host "8. Testing GET /fddataset (TFDMemTable Serialization)..." -ForegroundColor Yellow
+try {
+    $res = Invoke-WebRequest -Uri "$baseUrl/fddataset" -Method Get
+    Write-Host "Status Code: $($res.StatusCode)" -ForegroundColor Green
+    Write-Host "Response Body:" -ForegroundColor Gray
+    $res.Content | ConvertFrom-Json | ConvertTo-Json | Write-Host
+} catch {
+    Write-Error "GET /fddataset Failed: $_"
+}
+Write-Host ""
+
 Write-Host "=============================================" -ForegroundColor Cyan
 Write-Host "Endpoint Tests Completed!" -ForegroundColor Cyan
 Write-Host "=============================================" -ForegroundColor Cyan
