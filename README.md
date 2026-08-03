@@ -134,20 +134,31 @@ Following the pattern found in WiRL's [TWiRLObjectProvider](https://github.com/d
 - **Any other Delphi `TObject`**: Serialized via `TNeon.ObjectToJSONString(Res.Content, Config)` using full RTTI mapping.
 - This is the key advantage over `jhonson`: you can simply call `Res.Send<TUser>(LUser)` or send list objects like `TObjectList<TUser>` directly, and the middleware automatically handles RTTI-based serialization to a clean JSON payload without you having to manually write conversion methods or map values to a `TJSONObject` first.
 
-### 3. Typed Deserialization with `BodyAs<T>` Class Helper
-`Horse.Neon` provides a class helper on `THorseRequest` that adds the `BodyAs<T>` method. This method extracts the pre-parsed request body and translates it directly into your typed object:
+### 3. Typed Deserialization & Record Support (`BodyAsRecord` / `SendRecord`)
+In Delphi, record types are value types and cannot be restricted by class constraints (such as `T: class`) or assigned to `TObject` variables. To bypass this language constraint, `Horse.Neon` provides dedicated record helper methods to serialize and deserialize record types:
+
+#### Deserializing Records with `BodyAsRecord<T>`
 ```pascal
 var
-  LUser: TUser;
+  LContact: TContact;
 begin
-  LUser := Req.BodyAs<TUser>; // Deserializes the request JSON body directly into a TUser instance.
-  try
-    // Use LUser...
-  finally
-    LUser.Free;
-  end;
+  LContact := Req.BodyAsRecord<TContact>; // Deserializes request JSON body directly to record
+  // No need to free LContact because records are value types!
 end;
 ```
+
+#### Serializing and Sending Records with `SendRecord<T>`
+```pascal
+var
+  LContact: TContact;
+begin
+  LContact.Phone := '+1-555-0199';
+  LContact.Address := '123 Main St';
+  Res.SendRecord<TContact>(LContact).Status(THTTPStatus.Created); // Sends record as JSON
+end;
+```
+
+> 💡 **Design Note**: These methods are named `BodyAsRecord` and `SendRecord` (instead of overloading `BodyAs` and `Send` with constraint variations) to avoid compiler ambiguity and prevent class helper method shadowing in Delphi.
 
 ### 4. Flexible Neon Configuration (`INeonConfiguration`)
 You can pass custom Neon configuration rules to the middleware. `Horse.Neon` allows you to fine-tune Neon's serialization behavior using the standard Neon configuration parameters:

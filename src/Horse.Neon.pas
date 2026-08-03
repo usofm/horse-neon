@@ -30,6 +30,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.JSON,
+  System.Rtti,
   Neon.Core.Persistence,
   Neon.Core.Persistence.JSON,
   Horse,
@@ -38,23 +39,54 @@ uses
 type
   /// <summary>
   ///   Class helper que adiciona BodyAs&lt;T&gt; ao THorseRequest para
-  ///   deserialização tipada via Neon.
+  ///   deserialização tipada via Neon (para classes e records).
   /// </summary>
   THorseNeonRequestHelper = class helper for THorseRequest
   public
     /// <summary>
-    ///   Deserializa o body JSON da requisição para uma instância de T
+    ///   Deserializa o body JSON da requisição para uma instância de T (class)
     ///   usando a configuração padrão do Neon.
     ///   O chamador é responsável por liberar a instância retornada.
     /// </summary>
     function BodyAs<T: class, constructor>: T; overload;
 
     /// <summary>
-    ///   Deserializa o body JSON da requisição para uma instância de T
+    ///   Deserializa o body JSON da requisição para uma instância de T (class)
     ///   usando uma configuração customizada do Neon.
     ///   O chamador é responsável por liberar a instância retornada.
     /// </summary>
     function BodyAs<T: class, constructor>(AConfig: INeonConfiguration): T; overload;
+
+    /// <summary>
+    ///   Deserializa o body JSON da requisição para um record T
+    ///   usando a configuração padrão do Neon.
+    /// </summary>
+    function BodyAsRecord<T: record>: T; overload;
+
+    /// <summary>
+    ///   Deserializa o body JSON da requisição para um record T
+    ///   usando uma configuração customizada do Neon.
+    /// </summary>
+    function BodyAsRecord<T: record>(AConfig: INeonConfiguration): T; overload;
+  end;
+
+  /// <summary>
+  ///   Class helper que adiciona SendRecord&lt;T&gt; para records no THorseResponse
+  ///   usando Neon.
+  /// </summary>
+  THorseNeonResponseHelper = class helper for THorseResponse
+  public
+    /// <summary>
+    ///   Serializa e envia um record T como resposta JSON usando a configuração
+    ///   padrão do Neon.
+    /// </summary>
+    function SendRecord<T: record>(const AContent: T): THorseResponse; overload;
+
+    /// <summary>
+    ///   Serializa e envia um record T como resposta JSON usando uma configuração
+    ///   customizada do Neon.
+    /// </summary>
+    function SendRecord<T: record>(const AContent: T; AConfig: INeonConfiguration): THorseResponse; overload;
   end;
 
 /// <summary>
@@ -179,6 +211,49 @@ begin
     LConfig := TNeonConfiguration.Default;
 
   Result := TNeon.JSONToObject<T>(LBody, LConfig);
+end;
+
+function THorseNeonRequestHelper.BodyAsRecord<T>: T;
+begin
+  Result := BodyAsRecord<T>(nil);
+end;
+
+function THorseNeonRequestHelper.BodyAsRecord<T>(AConfig: INeonConfiguration): T;
+var
+  LBody: TJSONValue;
+  LConfig: INeonConfiguration;
+begin
+  LBody := Self.Body<TJSONValue>;
+  if not Assigned(LBody) then
+    raise EHorseCallbackInterrupted.Create('Request body is empty or not parsed as JSON');
+
+  if Assigned(AConfig) then
+    LConfig := AConfig
+  else
+    LConfig := TNeonConfiguration.Default;
+
+  Result := TNeon.JSONToValue<T>(LBody, LConfig);
+end;
+
+{ THorseNeonResponseHelper }
+
+function THorseNeonResponseHelper.SendRecord<T>(const AContent: T): THorseResponse;
+begin
+  Result := SendRecord<T>(AContent, nil);
+end;
+
+function THorseNeonResponseHelper.SendRecord<T>(const AContent: T; AConfig: INeonConfiguration): THorseResponse;
+var
+  LJSON: TJSONValue;
+  LConfig: INeonConfiguration;
+begin
+  if Assigned(AConfig) then
+    LConfig := AConfig
+  else
+    LConfig := TNeonConfiguration.Default;
+
+  LJSON := TNeon.ValueToJSON(TValue.From<T>(AContent), LConfig);
+  Result := Self.Send(LJSON);
 end;
 
 end.

@@ -21,9 +21,9 @@ type
     property Email: string read FEmail write FEmail;
   end;
 
-  //Todo , support record
-  TContact=record
-
+  TContact = record
+    Phone: string;
+    Address: string;
   end;
 
 begin
@@ -58,6 +58,18 @@ begin
       LUser.Name := 'John Doe';
       LUser.Email := 'john.doe@example.com';
       Res.Send<TUser>(LUser);
+    end);
+
+  // POST endpoint: Deserialize and send TContact record using THorseNeonRequestHelper & THorseNeonResponseHelper
+  THorse.Post('/contacts',
+    procedure(Req: THorseRequest; Res: THorseResponse; Next: TNextProc)
+    var
+      LContact: TContact;
+    begin
+      LContact := Req.BodyAsRecord<TContact>; // Deserializes JSON -> TContact record
+      Writeln('Received Contact: ' + LContact.Phone + ', ' + LContact.Address);
+      LContact.Phone := '+1-555-0199';
+      Res.SendRecord<TContact>(LContact).Status(THTTPStatus.Created); // Sends record as JSON
     end);
 
   Writeln('Server running on port 9000...');
