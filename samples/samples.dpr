@@ -21,6 +21,11 @@ type
     property Email: string read FEmail write FEmail;
   end;
 
+  //Todo , support record
+  TContact=record
+
+  end;
+
 begin
   // Register Horse.Neon middleware
   THorse.Use(Horse.Neon.Neon());
@@ -38,7 +43,7 @@ begin
         Res.Send<TUser>(LUser).Status(THTTPStatus.Created);
         LUser := nil;
       finally
-        LUser.Free;
+        FreeAndNil(LUser);
       end;
     end);
 
