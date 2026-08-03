@@ -121,46 +121,48 @@ end.
 
 ## 💡 Key Features & Architectural Highlights
 
-### 1. Dual Serialization Paths
-Inspired by [WiRL REST Library](https://github.com/delphi-blocks/WiRL) (`TWiRLObjectProvider`):
-- **`TJSONValue` & descendants**: Serialized directly via `.ToJSON` (zero RTTI overhead for raw JSON objects).
-- **Any Delphi `TObject`**: Serialized via `TNeon.ObjectToJSONString(Res.Content, Config)` using full RTTI mapping.
+### 1. Same Contract as `Horse.Jhonson`
+The middleware preserves the exact pattern used in [Horse.Jhonson](https://github.com/HashLoad/jhonson):
+- **Request**: Automatically parses the incoming JSON body into a `TJSONValue` and stores it in `Req.Body(LJSON)`. This means you can still access it using standard `Req.Body<TJSONValue>` / `Req.Body<TJSONObject>`.
+- **Response**: Serializes `Res.Content` to a JSON string in `RawWebResponse.Content` after executing the request pipeline.
+- This drop-in design ensures that migrating from `jhonson` is a quick, one-line change in your `uses` clause without modifying your existing handler routing.
 
-### 2. Typed Deserialization with `BodyAs<T>`
-`Horse.Neon` provides a `THorseRequest` class helper `BodyAs<T>`:
+### 2. Dual Serialization Paths (Inspired by WiRL)
+Following the pattern found in WiRL's [TWiRLObjectProvider](https://github.com/delphi-blocks/WiRL):
+- **`TJSONValue` & descendants**: Serialized directly via `.ToJSON` (zero RTTI overhead for raw JSON objects).
+- **Any other Delphi `TObject`**: Serialized via `TNeon.ObjectToJSONString(Res.Content, Config)` using full RTTI mapping.
+- This is the key advantage over `jhonson`: you can simply call `Res.Send<TUser>(LUser)` or send list objects like `TObjectList<TUser>` directly, and the middleware automatically handles RTTI-based serialization to a clean JSON payload without you having to manually write conversion methods or map values to a `TJSONObject` first.
+
+### 3. Typed Deserialization with `BodyAs<T>` Class Helper
+`Horse.Neon` provides a class helper on `THorseRequest` that adds the `BodyAs<T>` method. This method extracts the pre-parsed request body and translates it directly into your typed object:
 ```pascal
 var
   LUser: TUser;
 begin
-  LUser := Req.BodyAs<TUser>; // Deserializes request JSON body directly to TUser
+  LUser := Req.BodyAs<TUser>; // Deserializes the request JSON body directly into a TUser instance.
+  try
+    // Use LUser...
+  finally
+    LUser.Free;
+  end;
+end;
 ```
 
-### 3. Flexible Neon Configuration (`INeonConfiguration`)
-You can pass custom Neon configuration rules to the middleware:
+### 4. Thread-Safety & Instance Isolation
+Inspired by WiRL's configuration architecture, the Neon configuration interface (`INeonConfiguration`) is captured inside the middleware closure during initialization:
+- Because the configuration interface is read-only after creation, the configuration state is completely thread-safe.
+- Multiple instances of `THorseInstance` running on different ports can use different Neon configurations (e.g. one using `CamelCase` and another using `SnakeCase` or different custom serialization rules) without bleeding into each other or causing concurrency issues.
 
-```pascal
-uses Horse, Horse.Neon, Neon.Core.Persistence, Neon.Core.Types;
+---
 
-begin
-  // Example: Use camelCase formatting, ignore 'F' field prefixes, and publish public members
-  THorse.Use(Neon(
-    TNeonConfiguration.Default
-      .SetMemberCase(TNeonCase.CamelCase)       // {"userName": "John"}
-      .SetVisibility([mvPublic, mvPublished])    // Serialize public & published
-      .SetIgnoreFieldPrefix(True)                // Strip 'F' prefix
-      .SetUseUTCDate(True)                      // Output ISO 8601 UTC dates
-  ));
-```
+## 🛠️ Verification & Building
 
-### 4. Custom Charset & Instance Isolation
-`Horse.Neon` supports custom charsets and captures configurations inside closures, making it completely thread-safe and compatible with Horse's `THorseInstance` multi-instance architecture:
-
-```pascal
-THorse.Use(Neon('ISO-8859-1', LCustomConfig));
-```
+- **Manual Compilation**: To verify compilation, ensure that the Neon library source folder is present in your compiler search path.
+- **Lazarus/FPC Support**: Because the Neon serialization library depends heavily on advanced Delphi RTTI features (such as properties, lists, and record attributes), `Horse.Neon` is **Delphi-only** and does not support Lazarus/FPC. For Lazarus projects, continue using `Horse.Jhonson`.
 
 ---
 
 ## 📄 License
 
 `Horse.Neon` is licensed under the [MIT License](LICENSE).
+
