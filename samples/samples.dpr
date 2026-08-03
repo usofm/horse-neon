@@ -23,11 +23,11 @@ type
 
 begin
   // Register Horse.Neon middleware
-  THorse.Use(Neon);
+  THorse.Use(Horse.Neon.Neon());
 
   // POST endpoint: Deserialize JSON body directly to TUser class via Neon
   THorse.Post('/users',
-    procedure(Req: THorseRequest; Res: THorseResponse; Next: TProc)
+    procedure(Req: THorseRequest; Res: THorseResponse; Next: TNextProc)
     var
       LUser: TUser;
     begin
@@ -43,7 +43,7 @@ begin
 
   // GET endpoint: Return object as JSON via Neon RTTI
   THorse.Get('/users/:id',
-    procedure(Req: THorseRequest; Res: THorseResponse; Next: TProc)
+    procedure(Req: THorseRequest; Res: THorseResponse; Next: TNextProc)
     var
       LUser: TUser;
     begin

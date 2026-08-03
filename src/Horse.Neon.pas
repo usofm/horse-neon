@@ -84,17 +84,17 @@ uses
 
 function Neon: THorseCallback;
 begin
-  Result := Neon('UTF-8', nil);
+  Result := Horse.Neon.Neon('UTF-8');
 end;
 
 function Neon(const ACharset: string): THorseCallback;
 begin
-  Result := Neon(ACharset, nil);
+  Result := Horse.Neon.Neon(ACharset, nil);
 end;
 
 function Neon(AConfig: INeonConfiguration): THorseCallback;
 begin
-  Result := Neon('UTF-8', AConfig);
+  Result := Horse.Neon.Neon('UTF-8', AConfig);
 end;
 
 function Neon(const ACharset: string; AConfig: INeonConfiguration): THorseCallback;
@@ -139,7 +139,7 @@ begin
       try
         Next;
       finally
-        if Assigned(Res.Content) then
+        if Res.Content <> nil then
         begin
           if Res.Content.InheritsFrom(TJSONValue) then
           begin
